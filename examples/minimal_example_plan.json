@@ -1,0 +1,395 @@
+{
+  "_example_notice": "SYNTHETIC MINIMAL EXAMPLE ONLY — demonstrates presentation_plan.json structure and validation rules; NOT an official case output. Spoken scripts are intentionally abbreviated for readability, so plan_validator.py may emit pacing WARNs here; that is expected for this minimal example, not a defect.",
+  "case_id": "example-synthetic-001",
+  "meta": {
+    "title": "Adaptive Sparse Routing Cuts Long-Context Biomedical QA Memory by 42%",
+    "subtitle": "10-Minute Panel Review Briefing (Synthetic Example)",
+    "authors_or_source": "Synthetic Demo Study (minimal_example_source.md)",
+    "language": "en",
+    "report_goal": "Demonstrate validated memory-accuracy trade-off and clear clinical scope boundaries to a grant review panel.",
+    "verifiable_goal_criteria": [
+      "Quantify memory reduction vs. dense baseline under identical 32k-token evaluation",
+      "Quantify the observed accuracy difference and its statistical uncertainty without claiming equivalence",
+      "Disclose latency and clinical-transfer boundaries explicitly"
+    ],
+    "narrative_pattern": "prove_novelty",
+    "template_mode": "clean_fallback",
+    "template_path": null
+  },
+  "audience_analysis": {
+    "profile_id": "grant_or_panel_review",
+    "audience_description": "Senior AI and biomedical reviewers evaluating significance, rigor, and risk.",
+    "prior_knowledge": "Familiar with transformers and biomedical benchmarks; skeptical of untested deployment claims.",
+    "key_concerns": [
+      "Significance of memory bottleneck in real biomedical workflows",
+      "Fairness of baseline comparisons and statistical rigor",
+      "Clear boundary between benchmark validation and clinical readiness"
+    ],
+    "likely_skepticism": [
+      "Does sparse routing miss rare adverse-event tokens?",
+      "Were baselines tuned under equal compute?"
+    ],
+    "terminology_policy": "Define routing sparsity ratio plainly; avoid low-level CUDA kernel jargon."
+  },
+  "time_budget": {
+    "target_duration_sec": 600,
+    "buffer_sec": 60,
+    "target_main_slides": 5,
+    "strict_slide_count": true,
+    "strict_total_includes_backup": false,
+    "planned_backup_slides": 2
+  },
+  "evidence_ledger": [
+    {
+      "claim_id": "C1",
+      "statement": "Dense 32k-token KV-cache requires 31.4 GB peak VRAM and fixed truncation drops 18.6% of relevant prior lab events.",
+      "verbatim_quote": "Dense attention reaches 31.4 GB peak VRAM at 32k tokens; fixed-window truncation omits 18.6% of relevant lab findings.",
+      "source_ref": "minimal_example_source.md#p.1|tbl:Table 1",
+      "key_numbers": [
+        { "label": "dense_peak_vram", "value": "31.4", "unit": "GB" },
+        { "label": "truncation_drop_rate", "value": "18.6", "unit": "%" }
+      ],
+      "evidence_strength": "L1_direct_quantitative",
+      "limitation": "Measured on retrospective 32k biomedical notes.",
+      "disposition": "main"
+    },
+    {
+      "claim_id": "C2",
+      "statement": "Two-stage entity-aware routing prunes 55% of redundant blocks with 1.2% extra parameters.",
+      "verbatim_quote": "The router prunes 55% of low-salience blocks while adding 1.2% parameters.",
+      "source_ref": "minimal_example_source.md#p.3|fig:Fig. 2",
+      "key_numbers": [
+        { "label": "pruned_blocks_ratio", "value": "55", "unit": "%" },
+        { "label": "extra_parameters", "value": "1.2", "unit": "%" }
+      ],
+      "evidence_strength": "L2_corroborated_qualitative",
+      "limitation": "Requires fine-tuning the lightweight routing head.",
+      "disposition": "main"
+    },
+    {
+      "claim_id": "C3",
+      "statement": "Adaptive Sparse Routing reduces peak VRAM to 18.2 GB (42.0% reduction) with 84.1 F1 vs. 84.4 dense (p=0.41).",
+      "verbatim_quote": "Peak VRAM drops 42.0% (31.4 GB to 18.2 GB) with F1 84.1 vs 84.4 (p=0.41).",
+      "source_ref": "minimal_example_source.md#p.6|tbl:Table 3",
+      "key_numbers": [
+        { "label": "sparse_peak_vram", "value": "18.2", "unit": "GB" },
+        { "label": "sparse_f1", "value": "84.1", "unit": "" }
+      ],
+      "evidence_strength": "L1_direct_quantitative",
+      "limitation": "Evaluated on 3 public English datasets (n=4,200).",
+      "disposition": "main"
+    },
+    {
+      "claim_id": "C4",
+      "statement": "Current validation is restricted to retrospective English benchmarks; prospective clinical audit is pending.",
+      "verbatim_quote": "All experiments use retrospective public English datasets without prospective clinical deployment.",
+      "source_ref": "minimal_example_source.md#p.8|sec:Limitations",
+      "key_numbers": [],
+      "evidence_strength": "L4_boundary_or_limitation",
+      "limitation": "Not clinically certified.",
+      "disposition": "main"
+    },
+    {
+      "claim_id": "C5",
+      "statement": "Router scoring adds 4.8% prefill latency but yields 36% faster decode at 32k tokens.",
+      "verbatim_quote": "Prefill overhead is +4.8% while net decode throughput improves by +36%.",
+      "source_ref": "minimal_example_source.md#p.7|tbl:Table 4",
+      "key_numbers": [
+        { "label": "prefill_overhead", "value": "4.8", "unit": "%" },
+        { "label": "decode_speedup", "value": "36", "unit": "%" }
+      ],
+      "evidence_strength": "L1_direct_quantitative",
+      "limitation": "Not profiled beyond 64k tokens.",
+      "disposition": "backup"
+    },
+    {
+      "claim_id": "C6",
+      "statement": "Removing the entity-anchor guard drops rare adverse-event recall from 86.2% to 79.8%.",
+      "verbatim_quote": "Ablating the entity guard lowers rare-event recall from 86.2% to 79.8% (-6.4 pts).",
+      "source_ref": "minimal_example_source.md#p.7|tbl:Table 5",
+      "key_numbers": [
+        { "label": "rare_event_recall_full", "value": "86.2", "unit": "%" },
+        { "label": "rare_event_recall_ablated", "value": "79.8", "unit": "%" }
+      ],
+      "evidence_strength": "L1_direct_quantitative",
+      "limitation": "Measured on retrospective rare-event subset.",
+      "disposition": "backup"
+    }
+  ],
+  "selection_decisions": [
+    {
+      "source_item": "Section 1 & Table 1: 32k-token clinical note memory bottleneck",
+      "source_ref": "minimal_example_source.md#p.1|tbl:Table 1",
+      "decision": "include_main",
+      "target_slide_id": "S2",
+      "rationale": "Establishes concrete significance for panel reviewers within the first 2 minutes."
+    },
+    {
+      "source_item": "Section 3.2: Low-level Triton kernel tiling equations",
+      "source_ref": "minimal_example_source.md#p.4|eq:Eq. (6)",
+      "decision": "move_to_backup",
+      "target_slide_id": "B1",
+      "rationale": "Too granular for a 10-min cross-subdiscipline review panel; keep ready for technical Q&A."
+    },
+    {
+      "source_item": "Section 5.3: Secondary synthetic toy benchmark",
+      "source_ref": "minimal_example_source.md#p.8",
+      "decision": "omit",
+      "target_slide_id": null,
+      "rationale": "Redundant under a strict 5-slide budget; primary biomedical benchmarks are more decisive."
+    }
+  ],
+  "slides": [
+    {
+      "slide_id": "S1",
+      "role": "main",
+      "section": "title",
+      "allocated_sec": 40,
+      "layout_hint": "title",
+      "edit_action": "create",
+      "title": "Adaptive Sparse Routing Cuts Long-Context Biomedical QA Memory by 42%",
+      "single_claim": "Framing slide introducing the memory-efficient biomedical QA study.",
+      "evidence_strength": "N/A_framing",
+      "evidence_refs": ["minimal_example_source.md#p.1"],
+      "bullets": [
+        "Audience: Grant Review Panel | Duration: 10 min (5 main + 2 backup slides)"
+      ],
+      "visual": { "type": "none" },
+      "footer_citation": "Source: minimal_example_source.md (Synthetic Demo)",
+      "speaker_notes": {
+        "core_takeaway": "We reduce long-context biomedical QA memory by 42% while observing similar benchmark accuracy on clinical notes.",
+        "spoken_script": "Good afternoon, panel members. Today I will present our work on adaptive sparse routing for long-context biomedical question answering. Over the next nine minutes, I will show why dense attention hits a hardware wall on full patient histories, how our routing gate selectively retains high-salience clinical spans, and where our current validation boundaries lie.",
+        "transition": "Let us start with the concrete bottleneck that motivated this project.",
+        "qa_hook": "Note upfront that all metrics come from retrospective public benchmarks, not live hospital deployment."
+      }
+    },
+    {
+      "slide_id": "S2",
+      "role": "main",
+      "section": "context_and_problem",
+      "allocated_sec": 110,
+      "layout_hint": "content",
+      "edit_action": "create",
+      "title": "Dense 32k-Token Attention Exceeds Standard 24 GB Hospital GPUs",
+      "single_claim": "Standard dense attention requires 31.4 GB peak VRAM at 32k tokens, blocking single-GPU institutional deployment.",
+      "evidence_strength": "L1_direct_quantitative",
+      "claim_ids": ["C1"],
+      "evidence_refs": ["minimal_example_source.md#p.1|tbl:Table 1"],
+      "bullets": [
+        "Longitudinal patient histories frequently exceed 16k-32k tokens",
+        "Dense KV-cache reaches 31.4 GB peak VRAM at 32k context",
+        "Fixed-window truncation drops 18.6% of relevant prior lab events"
+      ],
+      "visual": {
+        "type": "callout",
+        "callout_text": "Core Review Gap:\nHow do we fit 32k-token biomedical QA onto a single 24 GB GPU without losing rare clinical evidence?"
+      },
+      "footer_citation": "Source: minimal_example_source.md#p.1 | Table 1",
+      "speaker_notes": {
+        "core_takeaway": "Memory limits force a painful trade-off between hardware cost and missed clinical history.",
+        "spoken_script": "Why does this bottleneck matter right now? When answering questions over multi-year oncology or ICU charts, inputs routinely stretch past sixteen thousand tokens. On a standard dense backbone, keeping the full key-value cache pushes peak memory to 31.4 GB, which exceeds the 24 GB accelerator budget used in this evaluation. Naive sliding-window truncation reduces memory, but in our audit it discarded 18.6% of pertinent historical lab findings. The important comparison is therefore not simply full attention versus a smaller model. It is between two different failure modes: exceeding the hardware budget or losing clinically relevant context before answering. For this panel, Table 1 establishes why a memory claim cannot be evaluated in isolation from evidence retention. A method that fits by removing the very history needed for the answer has merely moved the failure elsewhere. This is also why the later results retain the same 32k context and baseline protocol rather than comparing unrelated operating points. At this stage, the source supports a problem statement and a design requirement, not yet a claim that our method solves the trade-off. The next slide separates the efficiency mechanism from the safeguard intended to protect rare clinical entities.",
+        "transition": "To bridge this gap without manual heuristics, we designed a two-stage adaptive router.",
+        "qa_hook": "If asked about quantization alone, note INT8 KV-cache comparison is included on Slide 4."
+      }
+    },
+    {
+      "slide_id": "S3",
+      "role": "main",
+      "section": "method_and_design",
+      "allocated_sec": 130,
+      "layout_hint": "two_column",
+      "edit_action": "create",
+      "title": "Two-Stage Entity-Aware Routing Retains Salient Clinical Spans",
+      "single_claim": "Lightweight block scoring plus entity-anchored retention preserves critical tokens while pruning 55% of redundant context.",
+      "evidence_strength": "L2_corroborated_qualitative",
+      "claim_ids": ["C2"],
+      "evidence_refs": ["minimal_example_source.md#p.3|fig:Fig. 2", "minimal_example_source.md#p.3|eq:Eq. (2)"],
+      "bullets": [
+        "Query-conditioned scoring targets low-salience boilerplate",
+        "Entity anchoring protects rare clinical evidence",
+        "Prunes 55% of blocks with 1.2% extra parameters"
+      ],
+      "right_column_bullets": [],
+      "visual": {
+        "type": "pipeline_steps",
+        "pipeline_steps": [
+          {"step": "Stage 1", "title": "Block Scorer", "detail": "Ranks 128-token blocks by query relevance"},
+          {"step": "Stage 2", "title": "Entity Guard", "detail": "Protects rare drug/lab mentions; no external NER at inference"}
+        ],
+        "caption": "Fig. 2 mechanism summary; kernel details prepared on Backup B1."
+      },
+      "footer_citation": "Source: minimal_example_source.md#p.3 | Fig. 2 & Eq. (2)",
+      "speaker_notes": {
+        "core_takeaway": "Our router combines query-conditioned block scoring with a safeguard for rare clinical entities.",
+        "spoken_script": "Instead of dropping old tokens blindly, our mechanism operates in two lightweight stages. First, a low-rank scoring head evaluates fixed 128-token blocks against the incoming question and identifies repetitive administrative boilerplate for pruning. Second, because rare adverse reactions or single abnormal lab values can be decisive, an entity-anchor guard protects clinically salient spans even when their surrounding block receives a low relevance score. The division of labor matters: block scoring supplies efficiency, while the entity guard addresses a different failure mode that a uniform sparsity rule would miss. I therefore avoid using the 55% pruning rate alone as evidence that clinical evidence is preserved; that safeguard requires the separate ablation shown on Backup B2. The module adds 1.2% parameters and requires no external biomedical tagger at inference, so the mechanism does not depend on a second deployed NER service. Fig. 2 provides the architectural anchor and Eq. (2) defines the scoring operation; the lower-level kernel derivation is deliberately moved to Backup B1 because it is not necessary for the panel's first-pass understanding. The mechanism claim is consequently scoped to the tested routing design, and the next slide tests whether its memory and accuracy effects survive comparison with strong baselines.",
+        "transition": "Next, let us examine whether this pruning actually holds up quantitatively against strong baselines.",
+        "qa_hook": "Exact block-scoring equation and Triton tiling overhead are on Backup Slide B1."
+      }
+    },
+    {
+      "slide_id": "S4",
+      "role": "main",
+      "section": "results_and_diagnostics",
+      "allocated_sec": 150,
+      "layout_hint": "table",
+      "edit_action": "create",
+      "title": "Observed QA F1 Differs by 0.3 Points at 42% Lower Peak Memory",
+      "single_claim": "Across 3 biomedical QA benchmarks (n=4,200), Adaptive Sparse Routing cuts peak VRAM from 31.4 GB to 18.2 GB; the observed 0.3-point F1 difference is not statistically significant.",
+      "evidence_strength": "L1_direct_quantitative",
+      "claim_ids": ["C3"],
+      "evidence_refs": ["minimal_example_source.md#p.6|tbl:Table 3", "minimal_example_source.md#p.7|fig:Fig. 4"],
+      "bullets": [
+        "Evaluated on 3 public biomedical QA datasets (n=4,200, 32k context)",
+        "Peak VRAM drops 42.0% (31.4 GB -> 18.2 GB), fitting a 24 GB GPU",
+        "Observed F1: 84.1 vs. 84.4 dense (p=0.41); equivalence not established"
+      ],
+      "visual": {
+        "type": "table",
+        "table_headers": ["Method (32k ctx)", "Peak VRAM", "Biomed F1", "Fits 24GB?"],
+        "table_rows": [
+          ["Dense Baseline", "31.4 GB", "84.4 ± 0.4", "No"],
+          ["Sliding Window", "17.9 GB", "76.8 ± 0.7", "Yes"],
+          ["INT8 KV-Cache", "22.6 GB", "83.0 ± 0.5", "Yes"],
+          ["Ours (Sparse)", "18.2 GB", "84.1 ± 0.4", "Yes"]
+        ],
+        "caption": "Table 3 summary (minimal_example_source.md, p. 6; 3-seed mean ± SD)."
+      },
+      "footer_citation": "Source: minimal_example_source.md#p.6 | Table 3 & Fig. 4",
+      "speaker_notes": {
+        "core_takeaway": "We achieve single-24GB-GPU feasibility with similar observed F1; the non-significant test does not establish equivalence.",
+        "spoken_script": "Here is the decisive quantitative comparison across four thousand two hundred long-context biomedical questions evaluated over three random seeds. The dense baseline achieves 84.4 F1 but consumes 31.4 GB of memory. Simple sliding-window truncation uses 17.9 GB and fits the hardware budget, but its observed F1 falls to 76.8. The INT8 KV-cache baseline reaches 83.0 F1 at 22.6 GB, while our sparse router reaches 84.1 F1 at 18.2 GB. Relative to dense attention, that is a 42.0% reduction in peak memory with an observed F1 difference of 0.3 points. The reported p-value is 0.41, so this experiment did not detect a statistically significant difference under its protocol. I do not interpret that non-significant result as proof of equivalence: no equivalence claim is needed for the memory result, and the accuracy statement remains tied to these three datasets and seeds. The error bars summarize three-seed variability rather than clinical uncertainty. Also, aggregate F1 can conceal failures on rare events, so the entity-guard ablation on Backup B2 is part of the evidence chain rather than an optional detail. The table therefore supports two bounded conclusions: the memory advantage is directly measured, and observed benchmark accuracy remains close to dense under the tested conditions.",
+        "transition": "Equally important for review credibility is understanding where this approach still has boundaries.",
+        "qa_hook": "Per-dataset breakdown and ablation removing the entity-anchor guard are on Backup Slide B2."
+      }
+    },
+    {
+      "slide_id": "S5",
+      "role": "main",
+      "section": "conclusion",
+      "allocated_sec": 110,
+      "layout_hint": "conclusion",
+      "edit_action": "create",
+      "title": "Conclusions & Scope: Single-GPU Feasibility Proven; Clinical Validation Next",
+      "single_claim": "Benchmark efficiency is verified, while prospective clinical generalization and >64k contexts remain open work.",
+      "evidence_strength": "L4_boundary_or_limitation",
+      "claim_ids": ["C3", "C4", "C6"],
+      "evidence_refs": ["minimal_example_source.md#p.6|tbl:Table 3", "minimal_example_source.md#p.7|tbl:Table 5", "minimal_example_source.md#p.8|sec:Limitations", "minimal_example_source.md#p.9|sec:Conclusion"],
+      "bullets": [
+        "Verified (L1): 42% peak VRAM reduction; observed F1 differs by 0.3 points at 32k",
+        "Mechanism (L2): Entity-anchor guard prevents rare-event recall collapse",
+        "Limitation (L4): Retrospective English benchmarks only; not clinically audited",
+        "Next step: Prospective multi-site validation & 64k latency profiling"
+      ],
+      "visual": {
+        "type": "callout",
+        "callout_text": "Takeaway for Panel:\nReady for pilot academic tooling; requires prospective clinical safety audit before hospital deployment."
+      },
+      "footer_citation": "Source: minimal_example_source.md#p.8-9 | Limitations & Conclusion",
+      "speaker_notes": {
+        "core_takeaway": "Summarize proven gains and explicit scope boundaries; leave this slide up during Q&A.",
+        "spoken_script": "To conclude, adaptive sparse routing reduces peak memory by 42.0% under the reported 32k benchmark protocol. The decisive measurements are 18.2 GB peak memory and 84.1 F1, compared with 31.4 GB and 84.4 F1 for dense attention. The 0.3-point observed accuracy difference was not statistically significant, but I do not present that result as an equivalence demonstration. The entity-guard ablation provides a separate mechanism check: rare-event recall is 86.2% with the guard and 79.8% without it under the synthetic evaluation. Our boundaries remain explicit. All current evaluations use retrospective public English datasets, so they do not establish prospective clinical safety, multi-site generalization, or readiness for hospital deployment. Latency beyond 64k tokens and INT4 quantization are also unreported. The appropriate next step is therefore prospective multi-site validation with a predefined clinical safety audit, together with the missing latency profiling. I will leave this evidence-and-boundary summary on screen during questions and use B1 for overhead details or B2 for the ablation rather than extending claims beyond the source.",
+        "transition": "Remain on Slide 5 for Q&A; jump to B1 (kernel/overhead) or B2 (ablations) as needed.",
+        "qa_hook": "Ready for mechanism, data, baseline fairness, and clinical-risk questions."
+      }
+    },
+    {
+      "slide_id": "B1",
+      "role": "backup",
+      "section": "backup",
+      "allocated_sec": 0,
+      "layout_hint": "backup",
+      "edit_action": "create",
+      "title": "Backup B1: Routing Overhead & Latency Breakdown",
+      "single_claim": "Router scoring adds 4.8% prefill latency, outweighed by 36% faster decode at 32k tokens.",
+      "evidence_strength": "L1_direct_quantitative",
+      "claim_ids": ["C5"],
+      "evidence_refs": ["minimal_example_source.md#p.4|eq:Eq. (6)", "minimal_example_source.md#p.7|tbl:Table 4"],
+      "bullets": [
+        "Block scoring overhead: +4.8% prefill time on A100/RTX4090",
+        "Net decode throughput: +36% faster due to smaller KV-cache reads",
+        "Sensitivity: stable across block sizes 64, 128, and 256"
+      ],
+      "visual": { "type": "none" },
+      "footer_citation": "Source: minimal_example_source.md#p.4,7 | Eq. (6) & Table 4",
+      "speaker_notes": {
+        "core_takeaway": "Small prefill overhead is more than offset by faster autoregressive decoding.",
+        "spoken_script": "If asked about runtime overhead: the low-rank scoring pass adds four point eight percent to initial prefill latency, but because decoding reads forty-two percent less KV-cache memory, net token generation speed improves by thirty-six percent.",
+        "transition": "Return to Slide 5 after answering."
+      }
+    },
+    {
+      "slide_id": "B2",
+      "role": "backup",
+      "section": "backup",
+      "allocated_sec": 0,
+      "layout_hint": "backup",
+      "edit_action": "create",
+      "title": "Backup B2: Ablation Proves Entity-Anchor Guard Protects Rare Events",
+      "single_claim": "Removing the entity-anchor guard drops rare adverse-event recall by 6.4 points.",
+      "evidence_strength": "L1_direct_quantitative",
+      "claim_ids": ["C6"],
+      "evidence_refs": ["minimal_example_source.md#p.7|tbl:Table 5"],
+      "bullets": [
+        "Full model rare-event recall: 86.2%",
+        "Without entity-anchor guard: 79.8% (-6.4 pts)",
+        "Demonstrates routing gain is not merely uniform compression"
+      ],
+      "visual": { "type": "none" },
+      "footer_citation": "Source: minimal_example_source.md#p.7 | Table 5",
+      "speaker_notes": {
+        "core_takeaway": "The entity guard is essential for rare clinical facts.",
+        "spoken_script": "Our ablation in Table 5 directly tests rare adverse-event recall. Removing the entity-anchor guard while keeping the same sparsity budget drops rare-event recall by six point four points, confirming that uniform block scoring alone is insufficient.",
+        "transition": "Return to Slide 5 after answering."
+      }
+    }
+  ],
+  "qa_prep": [
+    {
+      "qa_id": "QA1",
+      "axis": "mechanism",
+      "likely_question": "Does the routing head introduce significant inference latency overhead?",
+      "why_audience_asks": "Reviewers check whether memory savings come at an unacceptable speed penalty.",
+      "talking_point": "Prefill adds 4.8% latency, but smaller KV-cache reads speed up decode by 36% overall at 32k context.",
+      "evidence_refs": ["minimal_example_source.md#p.7|tbl:Table 4"],
+      "evidence_strength": "L1_direct_quantitative",
+      "linked_slide_id": "B1",
+      "boundary_note": "Benchmarked at 32k tokens; >64k scaling is not yet profiled."
+    },
+    {
+      "qa_id": "QA2",
+      "axis": "data",
+      "likely_question": "How do you know the 0.3 F1 difference vs. dense baseline is not masking rare-event failures?",
+      "why_audience_asks": "Aggregate F1 can hide recall collapse on low-frequency clinical events.",
+      "talking_point": "We separately audited rare adverse-event recall (Table 5): our full model retains 86.2%, whereas removing the entity guard drops it to 79.8%.",
+      "evidence_refs": ["minimal_example_source.md#p.7|tbl:Table 5"],
+      "evidence_strength": "L1_direct_quantitative",
+      "linked_slide_id": "B2",
+      "boundary_note": "Audited on retrospective English notes only."
+    },
+    {
+      "qa_id": "QA3",
+      "axis": "controls",
+      "likely_question": "Were the sliding-window and INT8 KV-cache baselines tuned under equal compute?",
+      "why_audience_asks": "Ensures fair comparison rather than strawman baselines.",
+      "talking_point": "All four methods share the exact same pretrained backbone, prompt template, 32k context window, and 3-seed evaluation harness (Table 3).",
+      "evidence_refs": ["minimal_example_source.md#p.6|tbl:Table 3"],
+      "evidence_strength": "L1_direct_quantitative",
+      "linked_slide_id": "S4",
+      "boundary_note": "INT4 quantization was not evaluated in this study."
+    },
+    {
+      "qa_id": "QA4",
+      "axis": "limitations",
+      "likely_question": "Is this ready for direct clinical deployment in a hospital EHR?",
+      "why_audience_asks": "Checks whether authors overclaim clinical readiness.",
+      "talking_point": "No — our evidence is strictly on retrospective public English benchmarks. Prospective multi-site validation and clinical safety governance are required before deployment.",
+      "evidence_refs": ["minimal_example_source.md#p.8|sec:Limitations"],
+      "evidence_strength": "L4_boundary_or_limitation",
+      "linked_slide_id": "S5",
+      "boundary_note": "Never claim clinical certification or prospective validation."
+    }
+  ],
+  "uncertainties": [
+    "Synthetic example only: INT4 quantization baseline and >64k context latency are not reported in minimal_example_source.md."
+  ]
+}

@@ -1,0 +1,24 @@
+# Python dependencies for the academic-presentation-organizer Skill.
+# The runtime is probed at Step 0 via environment/resources.yaml and scripts/env_and_input_probe.py;
+# do not assume any of these are present without checking.
+
+# Required for editable PPTX building and deck adaptation
+python-pptx>=0.6.23
+Pillow>=9.5.0
+
+# PDF text/anchor extraction and figure/equation cropping.
+# pymupdf is preferred (also renders PDF pages and PDF->PNG previews);
+# pypdf is a pure-Python text fallback used when pymupdf is unavailable.
+pymupdf>=1.23.0
+pypdf>=3.17.0
+
+# Optional: parses environment/resources.yaml (graceful text fallback if absent)
+PyYAML>=6.0
+
+# Optional: formal JSON-Schema validation of presentation_plan.json (plan_validator.py falls back gracefully)
+jsonschema>=4.18
+
+# System utilities verified dynamically at runtime (see env_probe.json / environment/resources.yaml):
+# - libreoffice / soffice  (PPTX -> PDF rendering)
+# - poppler-utils / pdftoppm (fallback PDF -> PNG rendering)
+# - fontconfig / fc-list     (installed Latin/CJK font discovery)

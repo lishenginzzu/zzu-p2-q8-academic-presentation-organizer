@@ -1,0 +1,104 @@
+# Narrative Patterns & Duration Pacing Rules
+# Version: 1.0.0
+# Anti-linear-dump narrative templates keyed by report goal and duration tier.
+
+version: "1.0.0"
+
+pacing_constants:
+  english_words_per_min:
+    min: 110
+    target: 125
+    max: 145
+  chinese_chars_per_min:
+    min: 185
+    target: 210
+    max: 245
+  buffer_ratio:
+    short_talk_under_10min: 0.08
+    standard_talk_10_to_25min: 0.10
+    extended_talk_over_25min: 0.12
+  slide_density_limits:
+    max_bullets_per_slide: 4
+    max_words_per_bullet_en: 16
+    max_chars_per_bullet_zh: 32
+    max_total_words_on_slide_en: 65
+    max_total_chars_on_slide_zh: 120
+    max_title_lines: 2
+    notes_slide_overlap_max_jaccard: 0.55
+
+duration_tiers:
+  ultra_short_3_5min:
+    range_min: [3, 6]
+    typical_main_slides: [4, 6]
+    backup_slides: [2, 3]
+    strategy: "Single-thread blitz: Title -> Problem+Gap -> Core Idea -> Decisive Proof -> Conclusion+Boundary. Zero secondary detours."
+  short_8_12min:
+    range_min: [7, 13]
+    typical_main_slides: [7, 11]
+    backup_slides: [3, 5]
+    strategy: "Focused proof arc: Hook -> Gap & Objective -> Method Intuition -> 2-3 Key Result Slides -> Ablation/Limitation -> Conclusion."
+  standard_15_20min:
+    range_min: [14, 22]
+    typical_main_slides: [12, 17]
+    backup_slides: [4, 6]
+    strategy: "Full scientific story: Hook -> Context/Gap -> Formulation -> Method Architecture -> Experimental Setup -> 3-5 Evidence Slides -> Failure/Boundary -> Conclusion."
+  extended_30_45min:
+    range_min: [23, 50]
+    typical_main_slides: [20, 34]
+    backup_slides: [5, 8]
+    strategy: "Multi-chapter arc with signposting dividers, deep mechanism walkthrough, comprehensive controls/ablations, and structured discussion."
+
+# Note: If the task specifies an exact fixed slide count or duration,
+# the task's explicit constraint ALWAYS overrides typical_main_slides.
+
+narrative_patterns:
+  prove_novelty:
+    description: "Convince reviewers/committee that the approach solves a real bottleneck in a genuinely new way."
+    beats:
+      - { beat: "title", role: "Establish topic, speaker/source, and framing" }
+      - { beat: "hook_and_bottleneck", role: "Show why prior SOTA fails on a concrete limitation" }
+      - { beat: "core_insight", role: "State the single conceptual breakthrough before equations" }
+      - { beat: "method_mechanism", role: "Explain how the insight works with visual architecture" }
+      - { beat: "headline_proof", role: "Present decisive quantitative comparison vs. strong baselines" }
+      - { beat: "mechanism_validation", role: "Ablation / diagnostic proving the gain comes from the claimed mechanism" }
+      - { beat: "boundary_and_limitations", role: "State failure modes, assumptions, and cost honestly" }
+      - { beat: "conclusion_for_qa", role: "Synthesize 3 takeaways + claim strength; keep on screen during Q&A" }
+
+  align_progress_risk:
+    description: "Lab meeting or milestone check: align on what changed, what broke, and what to decide next."
+    beats:
+      - { beat: "title", role: "Topic, milestone scope, and meeting goal" }
+      - { beat: "status_snapshot", role: "What was tried since last checkpoint and key outcome" }
+      - { beat: "method_delta", role: "Specific changes to pipeline, protocol, or model" }
+      - { beat: "diagnostic_results", role: "Quantitative results + error/variance breakdown" }
+      - { beat: "bottleneck_and_risk", role: "Where performance stalls and competing hypotheses" }
+      - { beat: "next_steps_decision", role: "Concrete options, priorities, and feedback needed" }
+
+  defend_validity:
+    description: "Thesis defense or rigorous peer review: demonstrate end-to-end scientific soundness."
+    beats:
+      - { beat: "title", role: "Thesis/study title, context, and scope" }
+      - { beat: "research_question", role: "Explicit gap, hypotheses, and contribution list" }
+      - { beat: "experimental_design", role: "Data, controls, baselines, and anti-leakage safeguards" }
+      - { beat: "method_core", role: "Key design choices tied directly to hypotheses" }
+      - { beat: "primary_evidence", role: "Main findings with uncertainty/significance" }
+      - { beat: "robustness_and_controls", role: "Sensitivity analyses, ablations, negative controls" }
+      - { beat: "limitations_and_scope", role: "Explicit boundaries of validity" }
+      - { beat: "conclusion_for_qa", role: "Contributions mapped back to questions; stays up for Q&A" }
+
+  transfer_application:
+    description: "Cross-disciplinary or partner briefing: bottom-line value first, then mechanism and constraints."
+    beats:
+      - { beat: "title", role: "Problem domain and practical framing" }
+      - { beat: "executive_takeaway", role: "Bottom-line finding, readiness level, and impact" }
+      - { beat: "problem_context", role: "Concrete real-world pain point without jargon" }
+      - { beat: "how_it_works", role: "High-level mechanism with intuitive visual" }
+      - { beat: "proof_and_tradeoffs", role: "Validated performance alongside cost/latency/constraints" }
+      - { beat: "risks_and_roadmap", role: "Known limitations and concrete deployment/next-step path" }
+
+anti_patterns:
+  - "Copying paper section headings ('1. Introduction', '2. Related Work', '3. Method', '4. Experiments') verbatim as slide titles."
+  - "Putting two unrelated claims on one slide just because they appear in the same paper subsection."
+  - "Ending the main deck on a blank 'Thank You' slide instead of keeping the Conclusions slide visible during Q&A."
+  - "Writing speaker notes that simply repeat the on-slide bullet text word-for-word."
+  - "Allocating equal time to every slide regardless of visual complexity or audience priority."

@@ -1,0 +1,174 @@
+# Academic Audience Profiles for Presentation Organization
+# Version: 1.0.0
+# Consulted by the Agent in SKILL.md Step 2 to calibrate section time ratios,
+# terminology depth, evidence rigor, and Q&A anticipation. The validator checks the
+# resulting plan and pacing; it does not automatically infer an audience profile.
+
+version: "1.0.0"
+
+profiles:
+  lab_meeting:
+    display_name: "Research Group / Lab Meeting (组会)"
+    prior_knowledge: "high_domain_shared_context"
+    primary_concerns:
+      - "Methodological details, experimental parameters, and implementation choices"
+      - "Current progress vs. milestones, bottlenecks, and negative/unexpected results"
+      - "Actionable next steps and decisions needed from advisors/peers"
+    likely_skepticism:
+      - "Hyperparameter/protocol sensitivity and reproducibility"
+      - "Root cause of failed runs or variance across seeds/replicates"
+      - "Whether next-step experiments actually discriminate competing hypotheses"
+    section_time_ratios:
+      context_and_problem: [0.08, 0.18]
+      method_and_design: [0.25, 0.40]
+      results_and_diagnostics: [0.30, 0.45]
+      limitations_and_next_steps: [0.12, 0.22]
+    terminology_policy: "domain_native_minimal_glossary"
+    evidence_depth: "granular_diagnostics_and_ablations"
+    claim_strength_ceiling: "calibrated_working_hypothesis_to_verified_result"
+    recommended_sec_per_slide: [50, 80]
+    must_include_elements:
+      - "Concrete delta since last update or baseline"
+      - "Error analysis / failure cases / open bottlenecks"
+      - "Decision requests or concrete next-week plan"
+    cut_first_when_short:
+      - "Broad textbook motivation"
+      - "Standard literature survey already known to the lab"
+
+  thesis_defense:
+    display_name: "Thesis / Dissertation Defense (学位论文答辩)"
+    prior_knowledge: "high_academic_mixed_subfields"
+    primary_concerns:
+      - "Originality, independent contribution, and positioning in the literature"
+      - "Methodological rigor, statistical validity, and internal consistency"
+      - "Explicit scope boundaries, limitations, and defensibility of conclusions"
+    likely_skepticism:
+      - "Is the contribution truly novel vs. incremental over prior work?"
+      - "Are controls, sample sizes, and evaluation protocols leak-free and fair?"
+      - "Do conclusions overreach beyond tested datasets/conditions?"
+    section_time_ratios:
+      context_and_problem: [0.15, 0.25]
+      method_and_design: [0.25, 0.35]
+      results_and_diagnostics: [0.30, 0.40]
+      limitations_and_next_steps: [0.10, 0.18]
+    terminology_policy: "define_specialized_terms_concisely_on_first_use"
+    evidence_depth: "full_validation_controls_ablations_and_significance"
+    claim_strength_ceiling: "strictly_evidence_bound_defensible_claims"
+    recommended_sec_per_slide: [55, 85]
+    must_include_elements:
+      - "Explicit research gap and 2-3 crisp contributions"
+      - "Strong baselines, controls, and statistical uncertainty"
+      - "Honest limitations and scope boundaries"
+    cut_first_when_short:
+      - "Secondary auxiliary experiments (move to Backup slides)"
+      - "Exhaustive notation derivations (keep core intuition, move proof to Backup)"
+
+  grant_or_panel_review:
+    display_name: "Grant / Project / Peer Review Panel (基金/项目/论文评审)"
+    prior_knowledge: "senior_experts_broad_discipline"
+    primary_concerns:
+      - "Significance of the problem and strength of the central claim"
+      - "Evidence strength, risk mitigation, and feasibility"
+      - "Clear separation of proven results vs. preliminary/planned claims"
+    likely_skepticism:
+      - "Why does this matter now, and why is existing SOTA insufficient?"
+      - "Is the evidence strong enough to justify the headline claim?"
+      - "What are the main risks, confounders, or failure modes?"
+    section_time_ratios:
+      context_and_problem: [0.18, 0.28]
+      method_and_design: [0.20, 0.30]
+      results_and_diagnostics: [0.30, 0.42]
+      limitations_and_next_steps: [0.12, 0.20]
+    terminology_policy: "clear_cross_subdiscipline_framing"
+    evidence_depth: "decision_grade_key_metrics_with_evidence_strength_tags"
+    claim_strength_ceiling: "conservative_high_credibility_claims"
+    recommended_sec_per_slide: [50, 75]
+    must_include_elements:
+      - "Quantified impact / significance up front"
+      - "Direct comparison against strongest baselines with effect sizes"
+      - "Explicit risk/limitation acknowledgment and mitigation"
+    cut_first_when_short:
+      - "Implementation minutiae (move to Backup slides)"
+      - "Incremental intermediate iterations"
+
+  conference_talk:
+    display_name: "Academic Conference Oral / Spotlight Talk (学术会议报告)"
+    prior_knowledge: "peer_researchers_time_constrained"
+    primary_concerns:
+      - "One memorable core idea and why it works"
+      - "Key visual intuition and headline quantitative proof"
+      - "Clear takeaway message the audience recalls after the session"
+    likely_skepticism:
+      - "How does this compare to the closest recent method?"
+      - "What is the computational/experimental cost or trade-off?"
+      - "Does it generalize outside the benchmark shown?"
+    section_time_ratios:
+      context_and_problem: [0.15, 0.25]
+      method_and_design: [0.25, 0.35]
+      results_and_diagnostics: [0.30, 0.42]
+      limitations_and_next_steps: [0.08, 0.15]
+    terminology_policy: "domain_standard_visual_intuition_first"
+    evidence_depth: "headline_results_plus_one_insightful_ablation"
+    claim_strength_ceiling: "crisp_paper_supported_claims"
+    recommended_sec_per_slide: [45, 70]
+    must_include_elements:
+      - "Sharp problem hook within the first 60-90 seconds"
+      - "Visual mechanism diagram or intuitive walkthrough"
+      - "Conclusions slide kept on screen during Q&A"
+    cut_first_when_short:
+      - "Related-work laundry lists"
+      - "Dense multi-metric tables (highlight 2-3 decisive rows; move full table to Backup)"
+
+  cross_disciplinary_seminar:
+    display_name: "Cross-Disciplinary / General Academic Seminar (跨学科报告)"
+    prior_knowledge: "educated_scientists_outside_narrow_niche"
+    primary_concerns:
+      - "Big-picture motivation and intuition before equations"
+      - "Plain-language explanation of key mechanisms and metrics"
+      - "Broader implications and collaboration interfaces"
+    likely_skepticism:
+      - "Why should someone outside this subfield care?"
+      - "What do these domain-specific metrics mean in practical terms?"
+      - "What assumptions might break in another domain?"
+    section_time_ratios:
+      context_and_problem: [0.25, 0.38]
+      method_and_design: [0.20, 0.30]
+      results_and_diagnostics: [0.22, 0.32]
+      limitations_and_next_steps: [0.12, 0.20]
+    terminology_policy: "translate_jargon_and_anchor_metrics_with_analogies"
+    evidence_depth: "conceptual_clarity_backed_by_clean_visual_proof"
+    claim_strength_ceiling: "accessible_without_oversimplifying_caveats"
+    recommended_sec_per_slide: [60, 90]
+    must_include_elements:
+      - "Accessible motivation and concrete example before formalism"
+      - "Metric interpretation (what 'good' looks like)"
+      - "Clear take-home message and transfer boundaries"
+    cut_first_when_short:
+      - "Heavy algebraic derivations and subfield-only baselines"
+
+  executive_or_industry_briefing:
+    display_name: "Partner / Industry / Decision-Maker Briefing (合作方/管理层汇报)"
+    prior_knowledge: "outcome_oriented_mixed_technical"
+    primary_concerns:
+      - "Bottom-line result first (BLUF), practical value, and readiness level"
+      - "Cost, latency, scalability, and deployment constraints"
+      - "Risk boundaries, timeline, and concrete decisions required"
+    likely_skepticism:
+      - "Does lab performance hold under real-world constraints?"
+      - "What is the resource cost and failure risk?"
+      - "What is ready now vs. still research-stage?"
+    section_time_ratios:
+      context_and_problem: [0.15, 0.25]
+      method_and_design: [0.12, 0.22]
+      results_and_diagnostics: [0.35, 0.48]
+      limitations_and_next_steps: [0.18, 0.28]
+    terminology_policy: "minimal_jargon_translate_to_operational_impact"
+    evidence_depth: "headline_outcomes_tradeoffs_and_readiness"
+    claim_strength_ceiling: "strict_separation_of_validated_vs_projected"
+    recommended_sec_per_slide: [55, 85]
+    must_include_elements:
+      - "Executive takeaway on Slide 2"
+      - "Trade-off / cost / risk summary"
+      - "Actionable next-step decision"
+    cut_first_when_short:
+      - "Deep algorithmic details (move to Backup slides)"

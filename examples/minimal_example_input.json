@@ -1,0 +1,26 @@
+{
+  "_example_notice": "SYNTHETIC MINIMAL EXAMPLE ONLY — illustrates input format and Skill workflow; NOT an official competition case or benchmark result.",
+  "case_id": "example-synthetic-001",
+  "topic": "Adaptive Sparse Attention for Long-Context Biomedical QA",
+  "audience": "Grant / Panel Review Committee (senior cross-subdiscipline AI & biomedical reviewers)",
+  "duration_minutes": 10,
+  "target_main_slides": 5,
+  "strict_slide_count": true,
+  "language": "en",
+  "report_goal": "Convince reviewers that the proposed sparse-routing method reduces memory overhead without sacrificing biomedical QA accuracy, while honestly scoping untested clinical deployment limits.",
+  "source_files": [
+    "minimal_example_source.md"
+  ],
+  "output_contract": {
+    "required": [
+      "case_id",
+      "status",
+      "presentation_path",
+      "pdf_preview_path",
+      "evidence_map_path",
+      "qa_prep_path",
+      "sources",
+      "uncertainties"
+    ]
+  }
+}
