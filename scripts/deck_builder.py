@@ -923,7 +923,6 @@ def build_deck(plan: dict[str, Any], out_pptx: Path, template_path: Path | None,
 
             takeaway_txt = (s_spec.get("takeaway_banner") or "").strip()
             content_top = 1.35
-            content_h = slide_h - (2.68 if takeaway_txt else 2.15)
             has_right_panel = (vis_type in ("image", "table", "callout", "kpi_cards", "pipeline_steps", "bar_chart", "comparison_cards")) or bool(right_bullets)
 
             # Collect body/object/picture placeholders in template mode so native geometry is preserved
@@ -945,12 +944,24 @@ def build_deck(plan: dict[str, Any], out_pptx: Path, template_path: Path | None,
             body_ph = body_phs[0] if len(body_phs) >= 1 else None
             right_ph = body_phs[1] if len(body_phs) >= 2 else None
 
+            # Compute footer safe ceiling so content and optional takeaway banner never collide with master footers
+            footer_tops = [
+                ph.top / 914400.0
+                for ph in (footer_ph, slidenum_ph)
+                if ph is not None and ph.top is not None
+            ]
+            footer_limit_y = min(slide_h - 0.52, max(slide_h - 0.90, min(footer_tops) - 0.06)) if footer_tops else (slide_h - 0.52)
+            banner_h = 0.44
+            banner_top = footer_limit_y - banner_h - 0.04
+            max_content_bottom = (banner_top - 0.08) if takeaway_txt else (footer_limit_y - 0.08)
+
             # Derive safe content box from native template placeholder bounds when available
             if is_template and body_ph is not None and body_ph.left is not None and body_ph.width is not None:
                 area_left = max(0.35, body_ph.left / 914400.0)
                 area_top = max(0.95, body_ph.top / 914400.0)
                 area_w = min(slide_w - area_left - 0.35, max(4.0, body_ph.width / 914400.0))
-                area_h = min(slide_h - area_top - 0.55, max(3.0, body_ph.height / 914400.0))
+                raw_h = max(2.4, body_ph.height / 914400.0) if body_ph.height else (max_content_bottom - area_top)
+                area_h = max(2.4, min(raw_h, max_content_bottom - area_top))
                 if right_ph is not None and right_ph.left is not None and right_ph.width is not None:
                     right_edge = (right_ph.left + right_ph.width) / 914400.0
                     area_w = min(slide_w - area_left - 0.35, max(area_w, right_edge - area_left))
@@ -958,12 +969,13 @@ def build_deck(plan: dict[str, Any], out_pptx: Path, template_path: Path | None,
                 area_left = 0.65
                 area_top = content_top
                 area_w = slide_w - 1.30
-                area_h = content_h
+                area_h = max(2.4, max_content_bottom - area_top)
 
             if not has_right_panel:
                 if body_ph is not None:
                     bw = (body_ph.width / 914400.0) if body_ph.width else area_w
-                    bh = (body_ph.height / 914400.0) if body_ph.height else area_h
+                    bh = min((body_ph.height / 914400.0) if body_ph.height else area_h, area_h)
+                    body_ph.height = Inches(bh)
                     add_bullets_to_frame(body_ph.text_frame, bullets, font_name, 15.5, COLOR_TEXT, box_w_in=bw, box_h_in=bh)
                 else:
                     tb_b = slide.shapes.add_textbox(Inches(area_left), Inches(area_top), Inches(area_w), Inches(area_h))
@@ -1007,7 +1019,7 @@ def build_deck(plan: dict[str, Any], out_pptx: Path, template_path: Path | None,
                     right_left = pic_ph.left / 914400.0
                     right_w = pic_ph.width / 914400.0
                     right_top = pic_ph.top / 914400.0
-                    right_h = pic_ph.height / 914400.0
+                    right_h = max(2.2, min(pic_ph.height / 914400.0, max_content_bottom - right_top))
                     left_w = max(2.8, (right_left - area_left - 0.25) if right_left > area_left + 2.5 else area_w * 0.42)
                     pic_ph._element.getparent().remove(pic_ph._element)
                 else:
@@ -1106,7 +1118,7 @@ def build_deck(plan: dict[str, Any], out_pptx: Path, template_path: Path | None,
                             set_paragraph_style(tb_cap.text_frame.paragraphs[0], visual["caption"], font_name, 10.0, bold=False, color=COLOR_MUTED)
 
             if takeaway_txt:
-                add_takeaway_banner(slide, takeaway_txt, 0.6, slide_h - 1.02, slide_w - 1.2, font_name)
+                add_takeaway_banner(slide, takeaway_txt, area_left, banner_top, area_w, font_name)
 
         # --- COMPACT EVIDENCE FOOTER + PAGE NUMBER (human-readable labels, prefer native placeholders) ---
         footer_src = s_spec.get("footer_citation") or ("Source: " + "; ".join(s_spec.get("evidence_refs") or []))
@@ -1259,26 +1271,47 @@ def _write_executive_handoff_md(plan: dict[str, Any], out_pptx: Path, md_path: P
         f"- **Terminology Policy**: {aud.get('terminology_policy', '')}",
         f"- **Narrative Pattern**: `{meta.get('narrative_pattern', '')}`",
         "",
-        "## 1. Slide-by-Slide Pacing & Evidence Map",
+        "## 1. Slide-by-Slide Pacing, Visual & Evidence Map",
         "",
-        "| Slide | Role | Sec | Action Title | Evidence Strength | Source Refs |",
-        "| --- | --- | ---: | --- | --- | --- |",
+        "| Slide | Role | Sec | Action Title | Visual | Evidence Strength | Source Refs |",
+        "| --- | --- | ---: | --- | --- | --- | --- |",
     ]
     for s in plan.get("slides", []):
         refs = ", ".join(s.get("evidence_refs") or [])
         title_clean = str(s.get("title", "")).replace("|", "/")
+        vis_t = (s.get("visual") or {}).get("type", "none") if isinstance(s.get("visual"), dict) else "none"
         lines.append(
-            f"| {s.get('slide_id')} | {s.get('role')} | {s.get('allocated_sec', 0)}s | {title_clean} | {s.get('evidence_strength', '')} | {refs} |"
+            f"| {s.get('slide_id')} | {s.get('role')} | {s.get('allocated_sec', 0)}s | {title_clean} | `{vis_t}` | {s.get('evidence_strength', '')} | {refs} |"
         )
 
-    lines.extend(["", "## 2. Content Selection & Omission Decisions", ""])
+    ledger = plan.get("evidence_ledger") or []
+    if ledger:
+        lines.extend([
+            "",
+            "## 2. Claim-to-Source Evidence Ledger",
+            "",
+            "| Claim ID | Strength | Disposition | Key Numbers | Source Anchor | Limitation / Scope |",
+            "| --- | --- | --- | --- | --- | --- |",
+        ])
+        for row in ledger:
+            nums = ", ".join(
+                f"{n.get('label', '')}: {n.get('value', '')}{n.get('unit', '')}".strip(": ")
+                for n in (row.get("key_numbers") or [])
+            ).replace("|", "/")
+            lim = str(row.get("limitation", "")).replace("|", "/")
+            lines.append(
+                f"| {row.get('claim_id', '')} | {row.get('evidence_strength', '')} | {row.get('disposition', '')} | "
+                f"{nums or '—'} | `{row.get('source_ref', '')}` | {lim or '—'} |"
+            )
+
+    lines.extend(["", "## 3. Content Selection & Omission Decisions", ""])
     for d in plan.get("selection_decisions", []):
         lines.append(
             f"- **[{d.get('decision')}]** {d.get('source_item', '')} (`{d.get('source_ref', '')}`) -> "
             f"{d.get('target_slide_id') or 'N/A'}: {d.get('rationale', '')}"
         )
 
-    lines.extend(["", "## 3. 4-Axis Q&A Preparation", ""])
+    lines.extend(["", "## 4. 4-Axis Q&A Preparation", ""])
     for qa in plan.get("qa_prep", []):
         refs = ", ".join(qa.get("evidence_refs") or [])
         lines.append(
@@ -1288,7 +1321,7 @@ def _write_executive_handoff_md(plan: dict[str, Any], out_pptx: Path, md_path: P
         )
 
     if plan.get("uncertainties"):
-        lines.extend(["", "## 4. Uncertainties & Scope Boundaries", ""])
+        lines.extend(["", "## 5. Uncertainties & Scope Boundaries", ""])
         for u in plan["uncertainties"]:
             lines.append(f"- {u}")
 

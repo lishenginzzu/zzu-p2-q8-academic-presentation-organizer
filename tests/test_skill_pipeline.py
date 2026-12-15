@@ -606,9 +606,56 @@ class TestSkillPipeline(unittest.TestCase):
         )
         self.assertNotIn("L1_direct_quantitative", all_slide_text)
         self.assertIn("Primary Quantitative", all_slide_text)
-        # Verify Audience & Duration Adaptation Rationale appears in deck_outline_and_qa.md
+        # Verify Audience & Duration Adaptation Rationale & Evidence Ledger appear in deck_outline_and_qa.md
         handoff_md = (self.out / "deck_outline_and_qa.md").read_text(encoding="utf-8")
         self.assertIn("Audience & Duration Adaptation Rationale", handoff_md)
+        self.assertIn("Claim-to-Source Evidence Ledger", handoff_md)
+
+    def test_16_v7_template_takeaway_zero_overlap_and_caption_binding(self):
+        from pptx import Presentation
+
+        # 1. Build a real template PPTX (using default master with Title + Body placeholders)
+        tmpl_path = self.inp / "master_template.pptx"
+        tmpl_prs = Presentation()
+        tmpl_prs.save(str(tmpl_path))
+
+        plan = json.loads(EXAMPLE_PLAN.read_text(encoding="utf-8"))
+        plan["meta"]["template_mode"] = "template_master"
+        plan["slides"][1]["takeaway_banner"] = "Takeaway: Sparse routing cuts VRAM 42.0% without F1 drop."
+        plan["slides"][2]["takeaway_banner"] = "Takeaway: Two-stage entity routing preserves clinical anchors."
+        plan_path = self.wrk / "v7_tmpl_plan.json"
+        plan_path.write_text(json.dumps(plan, ensure_ascii=False, indent=2), encoding="utf-8")
+        out_pptx = self.out / "v7_tmpl_deck.pptx"
+
+        proc = subprocess.run(
+            [
+                sys.executable, str(SCRIPTS_DIR / "deck_builder.py"),
+                "--plan", str(plan_path),
+                "--output", str(out_pptx),
+                "--template", str(tmpl_path),
+                "--work-dir", str(self.wrk),
+            ],
+            capture_output=True, text=True, check=False,
+        )
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        prs = Presentation(str(out_pptx))
+        # Verify on slides 2 and 3 that takeaway banner does NOT vertically overlap any content shape above it
+        for idx in (1, 2):
+            sl = prs.slides[idx]
+            banners = [sh for sh in sl.shapes if sh.has_text_frame and "Takeaway:" in sh.text_frame.text]
+            self.assertEqual(len(banners), 1, f"Slide {idx+1} missing takeaway banner")
+            b_top = banners[0].top
+            for sh in sl.shapes:
+                if sh is banners[0] or not sh.has_text_frame:
+                    continue
+                txt = (sh.text_frame.text or "").strip()
+                if not txt or txt.startswith("Source:") or txt.endswith("/ 5"):
+                    continue
+                if sh.top < b_top:
+                    self.assertLessEqual(
+                        sh.top + sh.height, b_top + 10000,
+                        f"Slide {idx+1} shape overlaps takeaway banner: bottom={sh.top+sh.height} > banner_top={b_top}",
+                    )
 
 
 if __name__ == "__main__":

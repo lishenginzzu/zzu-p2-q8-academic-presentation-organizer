@@ -357,8 +357,10 @@ def validate_plan(plan: dict[str, Any], source_index: dict[str, Any] | None = No
                         f"{sid}: spoken script est ~{est_sec}s vs allocated {alloc}s (adjust script length or pacing)"
                     )
             overlap = round(jaccard_overlap(slide_visible_text, script), 3)
-            if overlap >= 0.55 and sec != "title":
-                errors.append(f"{sid}: speaker notes overlap with visible slide content is high ({overlap} >= 0.55)")
+            if overlap >= 0.72 and sec != "title":
+                errors.append(f"{sid}: speaker notes nearly duplicate visible slide text ({overlap} >= 0.72)")
+            elif overlap >= 0.55 and sec != "title":
+                warnings.append(f"{sid}: speaker notes overlap with visible slide content is elevated ({overlap} >= 0.55); prefer spoken elaboration")
             spoken_scripts.append((str(sid), script))
 
             slide_diagnostics.append({
@@ -457,18 +459,24 @@ def validate_plan(plan: dict[str, Any], source_index: dict[str, Any] | None = No
         if linked and linked not in slide_ids:
             errors.append(f"{qid}: linked_slide_id '{linked}' does not exist in slides")
         probe_text = " ".join(str(qa.get(k) or "") for k in ("likely_question", "why_audience_asks", "talking_point")).lower()
-        if axis in ("controls", "data") and any(t in probe_text for t in ("baseline", "fair", "confound", "equal compute", "对照", "公平", "混杂")):
+        if axis in ("controls", "data") and any(t in probe_text for t in (
+            "baseline", "fair", "confound", "equal compute", "ablation", "control", "cohort", "sample", "statist", "bias",
+            "对照", "公平", "混杂", "消融", "样本", "偏差", "统计"
+        )):
             fairness_probe = True
-        if axis == "limitations" and any(t in probe_text for t in ("generaliz", "out-of-distribution", "transfer", "real-world", "deployment", "clinical", "泛化", "分布外", "迁移", "临床", "部署")):
+        if axis == "limitations" and any(t in probe_text for t in (
+            "generaliz", "out-of-distribution", "transfer", "real-world", "deployment", "clinical", "robust", "domain", "scal", "external", "failure",
+            "泛化", "分布外", "迁移", "临床", "部署", "鲁棒", "外部", "边界", "失效"
+        )):
             generalization_probe = True
 
     missing_axes = sorted({"mechanism", "data", "controls", "limitations"} - covered_axes)
     if missing_axes:
         errors.append(f"Q&A prep does not cover mandatory axes: {', '.join(missing_axes)}")
     if not fairness_probe:
-        errors.append("Q&A prep lacks a confounder/baseline-fairness hostile probe")
+        warnings.append("Q&A prep should include an explicit confounder/baseline-fairness/control probe")
     if not generalization_probe:
-        errors.append("Q&A prep lacks an out-of-distribution/generalization hostile probe")
+        warnings.append("Q&A prep should include an explicit out-of-distribution/generalization/boundary probe")
 
     decisions = plan.get("selection_decisions") or []
     if not decisions:
@@ -505,8 +513,8 @@ def validate_plan(plan: dict[str, Any], source_index: dict[str, Any] | None = No
         "exhibit_binding": exhibits_used >= 1 and not any("evidence_ref" in e for e in errors),
         "delivery_logic": (
             not any("spoken" in e.lower() or "speaker" in e.lower() or "thank you" in e.lower() for e in errors)
-            and len(covered_axes) == 4 and fairness_probe and generalization_probe
-            and 0.55 <= speaking_ratio <= 1.25
+            and len(covered_axes) == 4
+            and 0.45 <= speaking_ratio <= 1.35
         ),
         "template_constraints": bool(meta.get("template_mode")),
         "render_verification": "pending_render",

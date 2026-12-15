@@ -36,7 +36,96 @@ def detect_anchors(text: str) -> dict[str, list[str]]:
     }
 
 
-FIG_CAPTION_RE = re.compile(r"^\s*(?:Fig(?:ure)?\.?\s*\d+[A-Za-z]?|图\s*\d+[A-Za-z]?|Table\s*\d+[A-Za-z]?|表\s*\d+[A-Za-z]?)\b[:.\s]?", re.IGNORECASE)
+FIG_CAPTION_RE = re.compile(r"^\s*(?P<label>(?:Fig(?:ure)?\.?\s*\d+[A-Za-z]?|图\s*\d+[A-Za-z]?|Table\s*\d+[A-Za-z]?|表\s*\d+[A-Za-z]?))\b[:.\s]?", re.IGNORECASE)
+
+
+def _extract_page_captions(page: Any) -> list[tuple[tuple[float, float, float, float], str, str]]:
+    """Extract (bbox, full_caption_excerpt, normalized_label) for Figure/Table captions on a PDF page."""
+    captions: list[tuple[tuple[float, float, float, float], str, str]] = []
+    try:
+        for b in page.get_text("blocks"):
+            btxt = re.sub(r"\s+", " ", (b[4] or "").strip())
+            m = FIG_CAPTION_RE.match(btxt)
+            if m:
+                label = re.sub(r"\s+", " ", m.group("label").strip())
+                captions.append(((float(b[0]), float(b[1]), float(b[2]), float(b[3])), btxt[:320], label))
+    except Exception:
+        pass
+    return captions
+
+
+def _match_nearest_caption(
+    rect: tuple[float, float, float, float],
+    caption_blocks: list[tuple[tuple[float, float, float, float], str, str]],
+    max_v_dist: float = 115.0,
+) -> tuple[str, str]:
+    """Return (matched_caption, figure_label) for the closest caption above or below rect."""
+    cx0, cy0, cx1, cy1 = rect
+    matched_cap = ""
+    matched_lbl = ""
+    best_score = float("inf")
+    for (bx0, by0, bx1, by1), cap_txt, lbl in caption_blocks:
+        # Vertical gap: caption below figure (by0 >= cy1 - 12) or above figure (cy0 >= by1 - 12)
+        v_below = abs(by0 - cy1)
+        v_above = abs(cy0 - by1)
+        v_dist = min(v_below, v_above)
+        h_overlap = min(cx1, bx1) - max(cx0, bx0)
+        if v_dist < max_v_dist and h_overlap > -50.0:
+            # Slight preference for captions directly below figures
+            score = v_dist + (0.0 if v_below <= v_above else 12.0)
+            if score < best_score:
+                best_score = score
+                matched_cap = cap_txt
+                matched_lbl = lbl
+    return matched_cap, matched_lbl
+
+
+def _is_informative_pixmap(pix: Any) -> bool:
+    """Filter out empty/blank boxes or solid decorative color bars before saving a cropped figure."""
+    try:
+        w, h = int(pix.width), int(pix.height)
+        if w < 80 or h < 60:
+            return False
+        n = int(getattr(pix, "n", 3))
+        samples = pix.samples
+        if not samples or n < 3:
+            return True
+        step_x = max(1, w // 40)
+        step_y = max(1, h // 40)
+        bg = (samples[0], samples[1], samples[2])
+        # Sample interior 80% region so empty bordered frames/tables do not fool the ink check
+        x_start, x_end = int(w * 0.10), max(int(w * 0.10) + 1, int(w * 0.90))
+        y_start, y_end = int(h * 0.10), max(int(h * 0.10) + 1, int(h * 0.90))
+        non_bg = 0
+        total = 0
+        distinct_bins: set[tuple[int, int, int]] = set()
+        for y in range(y_start, y_end, step_y):
+            row_off = y * w * n
+            for x in range(x_start, x_end, step_x):
+                off = row_off + x * n
+                r, g, b = samples[off], samples[off + 1], samples[off + 2]
+                total += 1
+                if abs(r - bg[0]) + abs(g - bg[1]) + abs(b - bg[2]) > 30:
+                    non_bg += 1
+                distinct_bins.add((r // 32, g // 32, b // 32))
+        if total == 0:
+            return False
+        ink_ratio = non_bg / total
+        # Reject near-blank frames (<1.2% interior ink) and solid 1-2 color decorative bars
+        if ink_ratio < 0.012:
+            return False
+        if len(distinct_bins) <= 2 and ink_ratio > 0.90:
+            return False
+        return True
+    except Exception:
+        return True
+
+
+def _recommended_layout_for_ratio(w: int, h: int) -> str:
+    if h <= 0:
+        return "figure_focus"
+    ratio = w / h
+    return "figure_full" if ratio >= 1.65 else "figure_focus"
 
 
 def _merge_rects(rects: list[tuple[float, float, float, float]], pad: float = 22.0) -> list[tuple[float, float, float, float]]:
@@ -115,46 +204,44 @@ def auto_crop_pdf_figures(page: Any, fitz_mod: Any, stem: str, pno: int, crop_di
         return crops
 
     # Gather caption blocks on this page to label cropped figures
-    caption_blocks: list[tuple[tuple[float, float, float, float], str]] = []
-    try:
-        for b in page.get_text("blocks"):
-            btxt = (b[4] or "").strip().replace("\n", " ")
-            if FIG_CAPTION_RE.match(btxt):
-                caption_blocks.append(((float(b[0]), float(b[1]), float(b[2]), float(b[3])), btxt[:180]))
-    except Exception:
-        pass
+    caption_blocks = _extract_page_captions(page)
 
     # Sort largest area first
     valid.sort(key=lambda c: (c[2] - c[0]) * (c[3] - c[1]), reverse=True)
     crop_dir.mkdir(parents=True, exist_ok=True)
-    for k, (x0, y0, x1, y1) in enumerate(valid[:max_crops_per_page], start=1):
+    saved_k = 0
+    for x0, y0, x1, y1 in valid:
+        if saved_k >= max_crops_per_page:
+            break
+        rw, rh = x1 - x0, y1 - y0
+        if rh > 0 and (rw / rh > 7.5 or rw / rh < 0.14):
+            continue  # skip thin rules or side decorative strips
         cx0 = max(0.0, x0 - 8.0)
         cy0 = max(0.0, y0 - 8.0)
         cx1 = min(pw, x1 + 8.0)
         cy1 = min(ph, y1 + 8.0)
-        matched_cap = ""
-        best_dist = 80.0
-        for (bx0, by0, bx1, by1), cap_txt in caption_blocks:
-            # Prefer caption directly below or above the cluster
-            v_dist = min(abs(by0 - cy1), abs(cy0 - by1))
-            h_overlap = min(cx1, bx1) - max(cx0, bx0)
-            if v_dist < best_dist and h_overlap > -40.0:
-                best_dist = v_dist
-                matched_cap = cap_txt
+        matched_cap, matched_lbl = _match_nearest_caption((cx0, cy0, cx1, cy1), caption_blocks)
         try:
             clip = fitz_mod.Rect(cx0, cy0, cx1, cy1)
             pix = page.get_pixmap(dpi=240, clip=clip)
-            out_name = f"{stem}_p{pno}_crop{k}.png"
+            if not _is_informative_pixmap(pix):
+                continue
+            saved_k += 1
+            out_name = f"{stem}_p{pno}_crop{saved_k}.png"
             out_path = crop_dir / out_name
             pix.save(str(out_path))
+            ar = round(pix.width / max(1, pix.height), 2)
             crops.append({
                 "file": out_name,
                 "abs_path": str(out_path),
                 "page": pno,
                 "width": pix.width,
                 "height": pix.height,
+                "aspect_ratio": ar,
+                "recommended_layout": _recommended_layout_for_ratio(pix.width, pix.height),
                 "dpi": 240,
                 "bbox_pt": [round(cx0, 1), round(cy0, 1), round(cx1, 1), round(cy1, 1)],
+                "figure_label": matched_lbl,
                 "matched_caption": matched_cap,
                 "low_res_warning": max(pix.width, pix.height) < 600,
             })
@@ -257,18 +344,34 @@ def _extract_pdf_with_backends(
                 "garbled_glyph_warning": garbled,
             })
 
-            # Extract embedded raster images
+            # Extract embedded raster images with caption/layout binding
+            page_captions = _extract_page_captions(page)
             for img_i, img_info in enumerate(page.get_images(full=True)):
                 xref = img_info[0]
                 try:
                     base = doc.extract_image(xref)
                     w, h = int(base.get("width", 0)), int(base.get("height", 0))
-                    if max(w, h) < 120:
+                    if max(w, h) < 120 or min(w, h) < 40:
                         continue  # skip tiny icons/bullets
+                    ar = round(w / max(1, h), 2)
+                    if ar > 8.0 or ar < 0.125:
+                        continue  # skip decorative rules/bars
                     ext = base.get("ext", "png")
                     out_name = f"{stem}_p{pno}_img{img_i + 1}.{ext}"
                     out_path = assets_dir / out_name
                     out_path.write_bytes(base["image"])
+                    bbox_pt = None
+                    matched_cap = ""
+                    matched_lbl = ""
+                    try:
+                        rects = page.get_image_rects(xref)
+                        if rects:
+                            r0 = rects[0]
+                            rect_t = (float(r0.x0), float(r0.y0), float(r0.x1), float(r0.y1))
+                            bbox_pt = [round(v, 1) for v in rect_t]
+                            matched_cap, matched_lbl = _match_nearest_caption(rect_t, page_captions)
+                    except Exception:
+                        pass
                     record["extracted_images"].append({
                         "file": out_name,
                         "abs_path": str(out_path),
@@ -276,6 +379,11 @@ def _extract_pdf_with_backends(
                         "page": pno,
                         "width": w,
                         "height": h,
+                        "aspect_ratio": ar,
+                        "recommended_layout": _recommended_layout_for_ratio(w, h),
+                        "bbox_pt": bbox_pt,
+                        "figure_label": matched_lbl,
+                        "matched_caption": matched_cap,
                         "low_res_warning": max(w, h) < 600,
                         "critical_low_res": max(w, h) < 300,
                     })
